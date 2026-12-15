@@ -1,0 +1,58 @@
+{
+  "nome": "Seu Nome Completo",
+  "cidade_uf": "São Paulo, SP",
+  "telefone": "(11) 99999-0000",
+  "email": "seu.email@exemplo.com",
+  "github": "github.com/seu-usuario",
+  "linkedin": "linkedin.com/in/seu-usuario",
+  "objetivo_padrao": "Estágio em Tecnologia da Informação",
+  "resumo_padrao": "Estudante de Ciência da Computação com foco em desenvolvimento web, APIs REST e bancos de dados relacionais.",
+  "regras_triagem": {
+    "cidade_uf": "São Paulo/SP",
+    "aceita_remoto": true,
+    "turnos_disponiveis": "manhã e tarde",
+    "restricao_turno": "Aulas no turno noturno (não disponível para estágio noturno).",
+    "trilhas_alvo": [
+      "Desenvolvimento",
+      "Suporte e Infra",
+      "Cibersegurança",
+      "TI Geral"
+    ]
+  },
+  "experiencias": [
+    {
+      "empresa": "Empresa Exemplo Ltda",
+      "local": "São Paulo, SP",
+      "cargo": "Estagiário de TI",
+      "periodo": "Jan/2026 - Atual",
+      "atividades": [
+        "Suporte técnico aos usuários e manutenção de estações de trabalho.",
+        "Automação de rotinas internas com Python e planilhas."
+      ]
+    }
+  ],
+  "formacoes": [
+    {
+      "instituicao": "Universidade Exemplo",
+      "local": "São Paulo, SP",
+      "curso": "Bacharelado em Ciência da Computação",
+      "detalhes": "Ingresso: 2024 | Conclusão prevista: 2028 (Turno Noturno)"
+    }
+  ],
+  "projetos": [
+    {
+      "id": "ProjetoExemplo",
+      "titulo": "ProjetoExemplo — Sistema Web de Gestão",
+      "stack": "Python, FastAPI, PostgreSQL, Docker",
+      "descricao": "Aplicação web com autenticação JWT, API REST e deploy containerizado."
+    }
+  ],
+  "competencias": {
+    "linguagens_frameworks": "Python, JavaScript, TypeScript, SQL, React, FastAPI.",
+    "bancos_cloud_infra": "PostgreSQL, SQLite, Docker, Git/GitHub, Linux, Windows.",
+    "seguranca": "Fundamentos de segurança da informação e autenticação JWT.",
+    "cursos": "Git/GitHub (20h), Python Completo (60h).",
+    "idiomas": "Português nativo | Inglês intermediário.",
+    "adicionais": "Disponibilidade de estágio nos turnos manhã e tarde."
+  }
+}

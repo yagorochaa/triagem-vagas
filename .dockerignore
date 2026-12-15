@@ -1,0 +1,14 @@
+.git
+.github
+__pycache__
+*.pyc
+.pytest_cache
+venv/
+.venv/
+.env
+gmail_credentials.json
+gmail_token.json
+saida/
+vagas/
+tests/
+browser_extension/

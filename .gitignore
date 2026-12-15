@@ -1,0 +1,15 @@
+.env
+gmail_credentials.json
+gmail_token.json
+perfil.json
+curriculo.txt
+.github/modernize/
+venv/
+.venv/
+__pycache__/
+.pytest_cache/
+*.db
+saida/*.csv
+saida/*.pdf
+vagas/*.txt
+!vagas/exemplo_vaga.txt
