@@ -120,7 +120,7 @@ st.caption(
 with st.sidebar:
     st.header("⚡ Entrada Rápida de Vagas")
 
-    if st.button("📋 Colar do Ctrl+C e Analisar", type="primary", use_container_width=True):
+    if st.button("📋 Colar do Ctrl+C e Analisar", type="primary", width="stretch"):
         clip = ler_clipboard()
         if not clip.strip():
             st.warning("Área de transferência vazia ou sem texto.")
@@ -132,7 +132,7 @@ with st.sidebar:
 
     st.subheader("🔗 Importar por Link (Scraping)")
     url_scrape = st.text_input("URL pública da vaga", placeholder="https://empresa.gupy.io/jobs/...")
-    if st.button("🌐 Buscar e Analisar URL", use_container_width=True):
+    if st.button("🌐 Buscar e Analisar URL", width="stretch"):
         if not url_scrape.strip():
             st.warning("Cole a URL da vaga primeiro.")
         else:
@@ -154,7 +154,7 @@ with st.sidebar:
     modo_label = st.session_state.get("gmail_modo_label", "Automático (API HTTPS → IMAP)")
     modo_escolhido = modo_opcoes.get(modo_label, "auto")
 
-    if st.button("📧 Importar Alertas do Gmail", use_container_width=True):
+    if st.button("📧 Importar Alertas do Gmail", width="stretch"):
         with st.spinner("Lendo alertas de vagas recentes no Gmail..."):
             try:
                 emails = buscar_alertas_email(limite=6, modo=modo_escolhido)
@@ -193,7 +193,7 @@ with st.sidebar:
         if up_creds is not None and st.button(
             "💾 Salvar Credenciais Gmail API",
             key="btn_save_gmail_creds",
-            use_container_width=True,
+            width="stretch",
         ):
             try:
                 salvar_credenciais_gmail_json(up_creds.getvalue())
@@ -208,7 +208,7 @@ with st.sidebar:
             if st.button(
                 "🔄 Desconectar conta Gmail API",
                 key="btn_reset_gmail_tok",
-                use_container_width=True,
+                width="stretch",
             ):
                 limpar_token_gmail()
                 st.session_state["gmail_msg_sucesso"] = (
@@ -220,7 +220,7 @@ with st.sidebar:
     st.subheader("Colar manualmente")
     link_input = st.text_input("Link da vaga (opcional)", placeholder="https://...")
     texto_input = st.text_area("Descrição da vaga", height=160)
-    if st.button("🚀 Analisar Texto Manual", use_container_width=True):
+    if st.button("🚀 Analisar Texto Manual", width="stretch"):
         with st.spinner("Analisando vaga..."):
             if processar_vaga(texto_input, perfil, link_input):
                 st.success("Vaga salva!")
@@ -300,7 +300,7 @@ with aba_vagas:
             data=excel_bytes,
             file_name=f"funil_vagas_{slug_candidato.lower()}.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            use_container_width=True,
+            width="stretch",
         )
 
         filtradas = [

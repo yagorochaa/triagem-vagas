@@ -42,18 +42,18 @@ def render_aba_perfil(perfil: PerfilCandidato) -> None:
         data=pdf_padrao,
         file_name=f"Curriculo_{slug_candidato}_Padrao.pdf",
         mime="application/pdf",
-        use_container_width=True,
+        width="stretch",
     )
     a2.download_button(
         "⬇️ Exportar perfil.json",
         data=json.dumps(perfil.model_dump(), indent=2, ensure_ascii=False).encode("utf-8"),
         file_name="perfil.json",
         mime="application/json",
-        use_container_width=True,
+        width="stretch",
     )
-    with a3.popover("⬆️ Importar perfil.json", use_container_width=True):
+    with a3.popover("⬆️ Importar perfil.json", width="stretch"):
         arquivo_json = st.file_uploader("Selecione um arquivo perfil.json", type=["json"], key="upload_perfil_json")
-        if arquivo_json is not None and st.button("Aplicar JSON importado", type="primary", use_container_width=True):
+        if arquivo_json is not None and st.button("Aplicar JSON importado", type="primary", width="stretch"):
             try:
                 novo_perfil = PerfilCandidato.model_validate_json(arquivo_json.getvalue().decode("utf-8"))
                 _persistir_e_recarregar(novo_perfil, "Perfil importado e salvo com sucesso!")
@@ -141,8 +141,8 @@ def render_aba_perfil(perfil: PerfilCandidato) -> None:
                         height=115,
                     )
                     b1, b2 = st.columns([3, 1])
-                    salvar_click = b1.form_submit_button("💾 Salvar Experiência", type="primary", use_container_width=True)
-                    remover_click = b2.form_submit_button("🗑️ Remover", use_container_width=True)
+                    salvar_click = b1.form_submit_button("💾 Salvar Experiência", type="primary", width="stretch")
+                    remover_click = b2.form_submit_button("🗑️ Remover", width="stretch")
 
                     if salvar_click:
                         novas = list(perfil.experiencias)
@@ -192,8 +192,8 @@ def render_aba_perfil(perfil: PerfilCandidato) -> None:
                     curso = st.text_input("Curso", value=form.curso)
                     det = st.text_input("Detalhes (ingresso, previsão, turno)", value=form.detalhes)
                     b1, b2 = st.columns([3, 1])
-                    salvar_click = b1.form_submit_button("💾 Salvar Formação", type="primary", use_container_width=True)
-                    remover_click = b2.form_submit_button("🗑️ Remover", use_container_width=True)
+                    salvar_click = b1.form_submit_button("💾 Salvar Formação", type="primary", width="stretch")
+                    remover_click = b2.form_submit_button("🗑️ Remover", width="stretch")
 
                     if salvar_click:
                         novas = list(perfil.formacoes)
@@ -243,8 +243,8 @@ def render_aba_perfil(perfil: PerfilCandidato) -> None:
                     pstack = st.text_input("Stack / Tecnologias", value=proj.stack)
                     pdesc = st.text_area("Descrição", value=proj.descricao, height=90)
                     b1, b2 = st.columns([3, 1])
-                    salvar_click = b1.form_submit_button("💾 Salvar Projeto", type="primary", use_container_width=True)
-                    remover_click = b2.form_submit_button("🗑️ Remover", use_container_width=True)
+                    salvar_click = b1.form_submit_button("💾 Salvar Projeto", type="primary", width="stretch")
+                    remover_click = b2.form_submit_button("🗑️ Remover", width="stretch")
 
                     if salvar_click:
                         novos = list(perfil.projetos)

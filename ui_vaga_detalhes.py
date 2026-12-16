@@ -160,7 +160,7 @@ def render_card_vaga(
                     file_name=f"Curriculo_{slug_candidato}_{nome_empresa_limpo}.pdf",
                     mime="application/pdf",
                     type="primary",
-                    use_container_width=True,
+                    width="stretch",
                     key=f"pdf_quick_{vid}",
                 )
 
@@ -173,7 +173,7 @@ def render_card_vaga(
                     atualizar_status(vid, novo_st)
                     st.rerun()
 
-                if st.button("🗑️ Excluir", key=f"del_{vid}", use_container_width=True):
+                if st.button("🗑️ Excluir", key=f"del_{vid}", width="stretch"):
                     excluir_vaga(vid)
                     st.rerun()
 
@@ -239,7 +239,7 @@ def render_card_vaga(
             )
 
             b_sal, b_pt, b_en = st.columns(3)
-            if b_sal.button("💾 Salvar Edição na Vaga", key=f"btn_save_pdf_{vid}", use_container_width=True):
+            if b_sal.button("💾 Salvar Edição na Vaga", key=f"btn_save_pdf_{vid}", width="stretch"):
                 atualizar_edicao_pdf(vid, ed_titulo, ed_resumo, ed_ats, ed_projs_str)
                 st.success("Alterações salvas nesta vaga!")
                 st.rerun()
@@ -250,12 +250,12 @@ def render_card_vaga(
                 file_name=f"Curriculo_{slug_candidato}_{nome_empresa_limpo}_PT.pdf",
                 mime="application/pdf",
                 type="primary",
-                use_container_width=True,
+                width="stretch",
                 key=f"dl_pdf_pt_{vid}",
             )
 
             chave_en = f"cv_en_state_{vid}"
-            if b_en.button("🌐 Traduzir CV para Inglês", key=f"btn_gen_en_{vid}", use_container_width=True):
+            if b_en.button("🌐 Traduzir CV para Inglês", key=f"btn_gen_en_{vid}", width="stretch"):
                 with st.spinner("Traduzindo currículo completo para inglês ATS..."):
                     try:
                         trad = traduzir_curriculo_para_en(vaga_preview_pt, perfil=perfil)
@@ -276,7 +276,7 @@ def render_card_vaga(
                     data=dados_en["pdf_en"],
                     file_name=f"Resume_{slug_candidato}_{nome_empresa_limpo}_EN.pdf",
                     mime="application/pdf",
-                    use_container_width=True,
+                    width="stretch",
                     key=f"dl_pdf_en_{vid}",
                 )
 
@@ -338,7 +338,7 @@ def render_card_vaga(
                 key=f"lang_txt_{vid}",
             )
             col_c, col_e = st.columns(2)
-            if col_c.button("📝 Gerar Carta de Apresentação", key=f"btn_carta_{vid}", use_container_width=True):
+            if col_c.button("📝 Gerar Carta de Apresentação", key=f"btn_carta_{vid}", width="stretch"):
                 with st.spinner(f"Escrevendo carta de apresentação ({idioma_txt})..."):
                     try:
                         carta = gerar_carta_apresentacao(v["texto_original"], idioma=idioma_txt, perfil=perfil)
@@ -347,7 +347,7 @@ def render_card_vaga(
                     except Exception as err:
                         st.error(f"Erro: {err}")
 
-            if col_e.button("📧 Gerar E-mail de Candidatura", key=f"btn_email_{vid}", use_container_width=True):
+            if col_e.button("📧 Gerar E-mail de Candidatura", key=f"btn_email_{vid}", width="stretch"):
                 with st.spinner(f"Redigindo e-mail completo ({idioma_txt})..."):
                     try:
                         email_txt = gerar_email_candidatura(v["texto_original"], idioma=idioma_txt, perfil=perfil)
@@ -398,7 +398,7 @@ def render_card_vaga(
                 st.caption(f"Último follow-up registrado em: **{v['ultimo_followup']}**")
 
             f_col1, f_col2 = st.columns(2)
-            if f_col1.button("💬 Gerar Mensagem de Follow-up com IA", key=f"btn_fu_{vid}", use_container_width=True):
+            if f_col1.button("💬 Gerar Mensagem de Follow-up com IA", key=f"btn_fu_{vid}", width="stretch"):
                 dias_passados = 7
                 if v.get("data_candidatura"):
                     try:
@@ -412,7 +412,7 @@ def render_card_vaga(
                     except Exception as err:
                         st.error(f"Erro: {err}")
 
-            if f_col2.button("✅ Marcar Follow-up Enviado Hoje", key=f"btn_fu_ok_{vid}", use_container_width=True):
+            if f_col2.button("✅ Marcar Follow-up Enviado Hoje", key=f"btn_fu_ok_{vid}", width="stretch"):
                 registrar_followup(vid)
                 st.success("Follow-up registrado para hoje!")
                 st.rerun()

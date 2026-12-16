@@ -44,7 +44,7 @@ def render_aba_analytics(vagas: list, perfil: PerfilCandidato) -> None:
     with g2:
         st.markdown("#### 🧭 Desempenho por Trilha")
         df_trilhas = pd.DataFrame(resumo_por_trilha(lista_vagas))
-        st.dataframe(df_trilhas, use_container_width=True, hide_index=True)
+        st.dataframe(df_trilhas, width="stretch", hide_index=True)
 
     st.divider()
 
@@ -53,7 +53,7 @@ def render_aba_analytics(vagas: list, perfil: PerfilCandidato) -> None:
         st.markdown("#### ⚠️ Top Pontos de Atenção (Gaps Recorrentes)")
         gaps = ranking_termos(lista_vagas, "pontos_atencao", top_n=10)
         if gaps:
-            st.dataframe(pd.DataFrame(gaps), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(gaps), width="stretch", hide_index=True)
         else:
             st.caption("Nenhum ponto de atenção registrado ainda.")
 
@@ -61,14 +61,14 @@ def render_aba_analytics(vagas: list, perfil: PerfilCandidato) -> None:
         st.markdown("#### 🔑 Palavras-chave ATS Mais Pedidas")
         ats = ranking_termos(lista_vagas, "palavras_chave_ats", top_n=10)
         if ats:
-            st.dataframe(pd.DataFrame(ats), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(ats), width="stretch", hide_index=True)
         else:
             st.caption("Nenhuma palavra-chave registrada ainda.")
 
     red_flags = ranking_termos(lista_vagas, "red_flags", top_n=8)
     if red_flags:
         st.markdown("#### 🚩 Red Flags Detectados nas Vagas")
-        st.dataframe(pd.DataFrame(red_flags), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(red_flags), width="stretch", hide_index=True)
 
     st.divider()
     st.markdown("#### 🤖 Diagnóstico Consolidado com IA — O que está faltando no meu perfil?")
