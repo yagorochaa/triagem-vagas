@@ -383,13 +383,31 @@ def traduzir_curriculo_para_en(
     perfil: PerfilCandidato | None = None,
 ) -> CurriculoTraduzidoEN:
     perfil_atual = _obter_perfil(perfil)
+    # Traduz apenas os 3 projetos priorizados que realmente entram no PDF (3x mais rápido)
+    nomes_prio = [p.strip().lower() for p in (vaga.get("projetos_prioritarios") or "").split("|") if p.strip()]
+    projetos_sel = []
+    usados: set[int] = set()
+    for alvo in nomes_prio:
+        for idx, proj in enumerate(perfil_atual.projetos):
+            if idx in usados:
+                continue
+            if (proj.id and (proj.id.lower() in alvo or alvo in proj.id.lower())) or alvo in proj.titulo.lower():
+                projetos_sel.append(proj)
+                usados.add(idx)
+                break
+    for idx, proj in enumerate(perfil_atual.projetos):
+        if len(projetos_sel) >= 3:
+            break
+        if idx not in usados:
+            projetos_sel.append(proj)
+
     payload = {
         "objetivo": vaga.get("titulo_vaga") or perfil_atual.objetivo_padrao,
         "resumo_adaptado": vaga.get("resumo_adaptado") or perfil_atual.resumo_padrao,
         "palavras_chave_ats": vaga.get("palavras_chave_ats", ""),
         "experiencias": [e.model_dump() for e in perfil_atual.experiencias],
         "formacoes": [f.model_dump() for f in perfil_atual.formacoes],
-        "projetos": [p.model_dump() for p in perfil_atual.projetos],
+        "projetos": [p.model_dump() for p in projetos_sel[:3]],
         "competencias": perfil_atual.competencias.model_dump(),
     }
 
