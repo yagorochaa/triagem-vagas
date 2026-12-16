@@ -1,5 +1,3 @@
-import csv
-import io
 import tkinter as tk
 import unicodedata
 import streamlit as st
@@ -14,6 +12,7 @@ from database import (
     vagas_pendentes_followup,
 )
 from engine import analisar_com_ia, extrair_link
+from excel_exporter import gerar_excel_vagas_bytes
 from ingestor_email import (
     buscar_alertas_email,
     limpar_token_gmail,
@@ -288,36 +287,19 @@ with aba_vagas:
             "TI Geral",
         ]
 
-        # --- FILTROS E CSV ---
+        # --- FILTROS E EXCEL (.XLSX) ---
         f1, f2, f3, f4 = st.columns([2, 2, 2, 2])
         filtro_status = f1.selectbox("Status", ["Todos", "Nova", "Candidatado", "Entrevista", "Descartada"])
         filtro_trilha = f2.selectbox("Trilha", ["Todas", *trilhas_disponiveis])
         min_score = f3.slider("Score mínimo (%)", 0, 100, 0)
 
-        buffer = io.StringIO()
-        writer = csv.writer(buffer, delimiter=";")
-        writer.writerow([
-            "Score", "Status", "Trilha", "Titulo", "Empresa", "Local/Modelo",
-            "Compativel", "Bolsa/Salario", "Carga Horaria", "Red Flags",
-            "Data Candidatura", "Data Entrevista", "Contato Recrutador",
-            "Link", "Palavras ATS", "Projetos Prioritarios", "Mensagem",
-        ])
-        for v in vagas:
-            vd = dict(v)
-            writer.writerow([
-                vd["score_aderencia"], vd["status"], vd["trilha"], vd["titulo_vaga"],
-                vd["empresa"], vd["local_e_modelo"], "Sim" if vd["compativel_horario_local"] else "Nao",
-                vd.get("bolsa_ou_salario", ""), vd.get("carga_horaria", ""), vd.get("red_flags", ""),
-                vd.get("data_candidatura", ""), vd.get("data_entrevista", ""), vd.get("contato_recrutador", ""),
-                vd["link"], vd["palavras_chave_ats"], vd["projetos_prioritarios"], vd["mensagem_candidatura"],
-            ])
-
+        excel_bytes = gerar_excel_vagas_bytes(vagas, nome_candidato=perfil.nome)
         f4.write("")
         f4.download_button(
-            "📥 Exportar CSV",
-            data=buffer.getvalue().encode("utf-8-sig"),
-            file_name=f"funil_vagas_{slug_candidato.lower()}.csv",
-            mime="text/csv",
+            "📊 Exportar Excel (.xlsx)",
+            data=excel_bytes,
+            file_name=f"funil_vagas_{slug_candidato.lower()}.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             use_container_width=True,
         )
 
