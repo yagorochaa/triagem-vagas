@@ -272,7 +272,7 @@ def render_card_vaga(
             if chave_en in st.session_state:
                 dados_en = st.session_state[chave_en]
                 st.download_button(
-                    "⬇️ Baixar Resume PDF (EN)",
+                    "🇺🇸 ⬇️ Baixar PDF em Inglês (EN)",
                     data=dados_en["pdf_en"],
                     file_name=f"Resume_{slug_candidato}_{nome_empresa_limpo}_EN.pdf",
                     mime="application/pdf",
