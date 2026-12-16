@@ -1,15 +1,21 @@
 import json
 import os
 import re
+import time
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
-from tenacity import retry, stop_after_attempt, wait_exponential
 
 from profile_manager import PerfilCandidato, carregar_perfil, nome_curto, perfil_para_texto
 
 load_dotenv()
+
+MODELOS_FALLBACK_PADRAO = (
+    "gemini-3.5-flash",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+)
 
 
 class AnaliseProfissionalVaga(BaseModel):
@@ -116,6 +122,68 @@ def _get_client_e_modelo() -> tuple[genai.Client, str]:
     return genai.Client(api_key=api_key), modelo
 
 
+def _lista_modelos_com_fallback(modelo_principal: str) -> list[str]:
+    extras_env = os.getenv("GEMINI_FALLBACK_MODELS", "").strip()
+    extras = (
+        [m.strip() for m in extras_env.split(",") if m.strip()]
+        if extras_env
+        else list(MODELOS_FALLBACK_PADRAO)
+    )
+    ordem: list[str] = []
+    for m in [modelo_principal, *extras]:
+        if m and m not in ordem:
+            ordem.append(m)
+    return ordem
+
+
+def _erro_transitorio(err: Exception) -> bool:
+    txt = str(err).lower()
+    sinais = (
+        "503",
+        "429",
+        "unavailable",
+        "resource_exhausted",
+        "overloaded",
+        "alta demanda",
+        "high demand",
+        "rate limit",
+        "deadline exceeded",
+        "504",
+        "not_found",
+        "404",
+    )
+    return any(s in txt for s in sinais)
+
+
+def _gerar_com_fallback(contents: str, config: types.GenerateContentConfig):
+    client, modelo_principal = _get_client_e_modelo()
+    modelos = _lista_modelos_com_fallback(modelo_principal)
+    ultimo_erro: Exception | None = None
+
+    for idx_modelo, modelo in enumerate(modelos):
+        for tentativa in range(2):
+            try:
+                return client.models.generate_content(
+                    model=modelo,
+                    contents=contents,
+                    config=config,
+                )
+            except Exception as err:
+                ultimo_erro = err
+                if not _erro_transitorio(err):
+                    raise
+                # Em 503/429/404, faz 1 breve espera no principal e já salta para o próximo modelo reserva
+                if tentativa == 0 and idx_modelo == 0 and "404" not in str(err):
+                    time.sleep(1.5)
+                else:
+                    break
+
+    raise RuntimeError(
+        f"Todos os modelos Gemini estão temporariamente indisponíveis ({', '.join(modelos)}). "
+        f"Último erro: {ultimo_erro}"
+    ) from ultimo_erro
+
+
 def _obter_perfil(perfil: PerfilCandidato | None) -> PerfilCandidato:
     return perfil if perfil is not None else carregar_perfil()
 
@@ -127,9 +195,7 @@ def extrair_link(texto: str, link_manual: str = "") -> str:
     return match.group(0) if match else "Nao informado"
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=8), reraise=True)
 def analisar_com_ia(texto_vaga: str, perfil: PerfilCandidato | None = None) -> AnaliseProfissionalVaga:
-    client, modelo = _get_client_e_modelo()
     perfil_atual = _obter_perfil(perfil)
     curriculo = perfil_para_texto(perfil_atual)
     regras = perfil_atual.regras_triagem
@@ -161,8 +227,7 @@ Regras:
 === VAGA ===
 {texto_vaga}
 """
-    resposta = client.models.generate_content(
-        model=modelo,
+    resposta = _gerar_com_fallback(
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
@@ -173,13 +238,11 @@ Regras:
     return AnaliseProfissionalVaga.model_validate_json(resposta.text)
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=8), reraise=True)
 def responder_pergunta_formulario(
     texto_vaga: str,
     pergunta: str,
     perfil: PerfilCandidato | None = None,
 ) -> str:
-    client, modelo = _get_client_e_modelo()
     perfil_atual = _obter_perfil(perfil)
     curriculo = perfil_para_texto(perfil_atual)
     candidato = nome_curto(perfil_atual.nome)
@@ -197,17 +260,14 @@ Escreva uma resposta em primeira pessoa, natural, objetiva (1 a 2 paragrafos cur
 === PERGUNTA DO FORMULARIO ===
 {pergunta}
 """
-    resposta = client.models.generate_content(
-        model=modelo,
+    resposta = _gerar_com_fallback(
         contents=prompt,
         config=types.GenerateContentConfig(temperature=0.35),
     )
     return resposta.text.strip()
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=8), reraise=True)
 def gerar_roteiro_entrevista(texto_vaga: str, perfil: PerfilCandidato | None = None) -> str:
-    client, modelo = _get_client_e_modelo()
     perfil_atual = _obter_perfil(perfil)
     curriculo = perfil_para_texto(perfil_atual)
     candidato = nome_curto(perfil_atual.nome)
@@ -225,21 +285,18 @@ Gere em Markdown bem estruturado:
 === VAGA ===
 {texto_vaga}
 """
-    resposta = client.models.generate_content(
-        model=modelo,
+    resposta = _gerar_com_fallback(
         contents=prompt,
         config=types.GenerateContentConfig(temperature=0.3),
     )
     return resposta.text.strip()
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=8), reraise=True)
 def gerar_mensagem_followup(
     vaga: dict,
     dias_sem_resposta: int,
     perfil: PerfilCandidato | None = None,
 ) -> str:
-    client, modelo = _get_client_e_modelo()
     perfil_atual = _obter_perfil(perfil)
     candidato = nome_curto(perfil_atual.nome)
     contato = vaga.get("contato_recrutador") or "recrutador(a)"
@@ -253,21 +310,18 @@ Contexto:
 - Pontos fortes do candidato nesta vaga: {vaga.get('pontos_fortes', '')}
 - Objetivo: demonstrar interesse genuino e perguntar gentilmente se ha alguma atualizacao sobre o processo seletivo.
 """
-    resposta = client.models.generate_content(
-        model=modelo,
+    resposta = _gerar_com_fallback(
         contents=prompt,
         config=types.GenerateContentConfig(temperature=0.35),
     )
     return resposta.text.strip()
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=8), reraise=True)
 def gerar_carta_apresentacao(
     texto_vaga: str,
     idioma: str = "PT",
     perfil: PerfilCandidato | None = None,
 ) -> str:
-    client, modelo = _get_client_e_modelo()
     perfil_atual = _obter_perfil(perfil)
     curriculo = perfil_para_texto(perfil_atual)
     lingua = "English (natural, concise, professional US/international tone)" if idioma.upper() == "EN" else "Português do Brasil (natural, direto e profissional)"
@@ -285,21 +339,18 @@ Regras:
 === VAGA ===
 {texto_vaga}
 """
-    resposta = client.models.generate_content(
-        model=modelo,
+    resposta = _gerar_com_fallback(
         contents=prompt,
         config=types.GenerateContentConfig(temperature=0.35),
     )
     return resposta.text.strip()
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=8), reraise=True)
 def gerar_email_candidatura(
     texto_vaga: str,
     idioma: str = "PT",
     perfil: PerfilCandidato | None = None,
 ) -> str:
-    client, modelo = _get_client_e_modelo()
     perfil_atual = _obter_perfil(perfil)
     curriculo = perfil_para_texto(perfil_atual)
     lingua = "English" if idioma.upper() == "EN" else "Português do Brasil"
@@ -320,20 +371,17 @@ Regras:
 === VAGA ===
 {texto_vaga}
 """
-    resposta = client.models.generate_content(
-        model=modelo,
+    resposta = _gerar_com_fallback(
         contents=prompt,
         config=types.GenerateContentConfig(temperature=0.35),
     )
     return resposta.text.strip()
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=8), reraise=True)
 def traduzir_curriculo_para_en(
     vaga: dict,
     perfil: PerfilCandidato | None = None,
 ) -> CurriculoTraduzidoEN:
-    client, modelo = _get_client_e_modelo()
     perfil_atual = _obter_perfil(perfil)
     payload = {
         "objetivo": vaga.get("titulo_vaga") or perfil_atual.objetivo_padrao,
@@ -354,8 +402,7 @@ Rules:
 === RESUME PAYLOAD JSON ===
 {json.dumps(payload, ensure_ascii=False)}
 """
-    resposta = client.models.generate_content(
-        model=modelo,
+    resposta = _gerar_com_fallback(
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
@@ -366,12 +413,10 @@ Rules:
     return CurriculoTraduzidoEN.model_validate_json(resposta.text)
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=8), reraise=True)
 def iniciar_entrevista_interativa(
     texto_vaga: str,
     perfil: PerfilCandidato | None = None,
 ) -> str:
-    client, modelo = _get_client_e_modelo()
     perfil_atual = _obter_perfil(perfil)
     curriculo = perfil_para_texto(perfil_atual)
     candidato = nome_curto(perfil_atual.nome)
@@ -386,22 +431,19 @@ Cumprimente brevemente em 1 frase e faca APENAS a **Pergunta 1** (tecnica ou sob
 === VAGA ===
 {texto_vaga}
 """
-    resposta = client.models.generate_content(
-        model=modelo,
+    resposta = _gerar_com_fallback(
         contents=prompt,
         config=types.GenerateContentConfig(temperature=0.35),
     )
     return resposta.text.strip()
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=8), reraise=True)
 def avaliar_resposta_entrevista(
     texto_vaga: str,
     historico: list[dict],
     resposta_candidato: str,
     perfil: PerfilCandidato | None = None,
 ) -> AvaliacaoRespostaEntrevista:
-    client, modelo = _get_client_e_modelo()
     perfil_atual = _obter_perfil(perfil)
     curriculo = perfil_para_texto(perfil_atual)
     historico_txt = "\n".join(
@@ -429,8 +471,7 @@ Regras:
 === RESPOSTA ATUAL DO CANDIDATO ===
 {resposta_candidato}
 """
-    resposta = client.models.generate_content(
-        model=modelo,
+    resposta = _gerar_com_fallback(
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
@@ -441,12 +482,10 @@ Regras:
     return AvaliacaoRespostaEntrevista.model_validate_json(resposta.text)
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=8), reraise=True)
 def analisar_gaps_em_lote(
     vagas: list[dict],
     perfil: PerfilCandidato | None = None,
 ) -> str:
-    client, modelo = _get_client_e_modelo()
     perfil_atual = _obter_perfil(perfil)
     curriculo = perfil_para_texto(perfil_atual)
 
@@ -476,8 +515,7 @@ Com base no CURRICULO e nas VAGAS SALVAS abaixo, gere um diagnostico estrategico
 === VAGAS ANALISADAS ({len(resumo_vagas)}) ===
 {json.dumps(resumo_vagas, ensure_ascii=False)}
 """
-    resposta = client.models.generate_content(
-        model=modelo,
+    resposta = _gerar_com_fallback(
         contents=prompt,
         config=types.GenerateContentConfig(temperature=0.3),
     )

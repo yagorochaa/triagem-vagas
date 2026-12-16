@@ -71,3 +71,25 @@ def test_funcoes_textuais_e_entrevista_interativa(tmp_perfil: profile_manager.Pe
         )
     assert aval.nota == 8
     assert "PostgreSQL" in aval.proxima_pergunta
+
+
+def test_fallback_automatico_em_503(tmp_perfil: profile_manager.PerfilCandidato):
+    chamados = []
+
+    def fake_generate_content(model, contents, config):
+        chamados.append(model)
+        if model == "gemini-3.5-flash-lite":
+            raise RuntimeError("503 UNAVAILABLE: Este modelo está atualmente com alta demanda.")
+        return SimpleNamespace(text="Resposta via modelo reserva")
+
+    fake_client = MagicMock()
+    fake_client.models.generate_content.side_effect = fake_generate_content
+
+    with patch("engine._get_client_e_modelo", return_value=(fake_client, "gemini-3.5-flash-lite")), patch(
+        "engine.time.sleep"
+    ):
+        resp = engine.responder_pergunta_formulario("vaga", "pergunta", perfil=tmp_perfil)
+
+    assert resp == "Resposta via modelo reserva"
+    assert "gemini-3.5-flash-lite" in chamados
+    assert "gemini-3.5-flash" in chamados
