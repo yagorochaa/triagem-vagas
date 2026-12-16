@@ -119,7 +119,11 @@ def _get_client_e_modelo() -> tuple[genai.Client, str]:
     if not api_key or api_key == "cole_sua_chave_aqui":
         raise RuntimeError("Configure sua GEMINI_API_KEY no arquivo .env.")
     modelo = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-    return genai.Client(api_key=api_key), modelo
+    timeout_ms = int(os.getenv("GEMINI_TIMEOUT_MS", "35000"))
+    return genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=timeout_ms),
+    ), modelo
 
 
 def _lista_modelos_com_fallback(modelo_principal: str) -> list[str]:
@@ -148,6 +152,8 @@ def _erro_transitorio(err: Exception) -> bool:
         "high demand",
         "rate limit",
         "deadline exceeded",
+        "timeout",
+        "timed out",
         "504",
         "not_found",
         "404",
@@ -172,8 +178,9 @@ def _gerar_com_fallback(contents: str, config: types.GenerateContentConfig):
                 ultimo_erro = err
                 if not _erro_transitorio(err):
                     raise
-                # Em 503/429/404, faz 1 breve espera no principal e já salta para o próximo modelo reserva
-                if tentativa == 0 and idx_modelo == 0 and "404" not in str(err):
+                err_low = str(err).lower()
+                pular_modelo = "404" in err_low or "timeout" in err_low or "timed out" in err_low
+                if tentativa == 0 and idx_modelo == 0 and not pular_modelo:
                     time.sleep(1.5)
                 else:
                     break
